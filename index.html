@@ -91,6 +91,9 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:"Arial Black","Treb
 .tabs button.lock{filter:grayscale(1);opacity:.6}
 .tabs .dot{position:absolute;top:4px;right:18%;width:14px;height:14px;border-radius:50%;background:#ff3b3b;border:2px solid #fff;font-size:9px;display:none}
 .tabs .dot.on{display:block}
+.sdot{position:absolute;top:4px;right:6px;width:14px;height:14px;border-radius:50%;background:#ff3b3b;border:2px solid #fff;display:none}.sdot.on{display:block}
+.slot{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.12);border-radius:14px;padding:8px;margin:6px 0;text-align:left}.slot .ci{font-size:38px;width:52px;text-align:center}.slot .tx{flex:1;font-size:14px}.slot .btn{width:auto;min-width:96px;font-size:15px;padding:9px 10px}
+.tbar2{height:10px;border-radius:6px;background:rgba(0,0,0,.3);overflow:hidden;margin-top:4px}.tbar2 i{display:block;height:100%;background:#3ddc4a}
 /* lists */
 .item{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.2);border-radius:16px;padding:10px;margin-top:9px;text-align:left}
 .item .ic{font-size:32px;width:48px;text-align:center}
@@ -166,7 +169,7 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:"Arial Black","Treb
   </div>
   <div class="mbot">
     <div class="sides">
-      <div class="side o" id="sTour">🏆<div class="lk">🔒</div><span>Турнир<br>с ур. 20</span></div>
+      <div class="side o" id="sTour">🎁<i class="sdot" id="dotChest"></i><span>Сундуки</span></div>
       <button class="btn g o" id="bPlay">УРОВЕНЬ 1</button>
       <div class="side o" id="sCamp">🗺️<span>Карта<br>уровней</span></div>
     </div>
@@ -175,7 +178,7 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:"Arial Black","Treb
       <button data-t="hangar">🔧<span>Ангар</span><i class="dot" id="dotHang"></i></button>
       <button data-t="play" class="on">⚔️<span>НАЧАТЬ</span></button>
       <button data-t="cards">🃏<span>Карты</span><i class="dot" id="dotCards"></i></button>
-      <button data-t="clan" class="lock">🛡️<span>Клан</span></button>
+      <button data-t="tasks">📋<span>Задания</span><i class="dot" id="dotTasks"></i></button>
     </div>
   </div>
 </div>
@@ -199,9 +202,16 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:"Arial Black","Treb
   <div class="txt" id="mRule" style="font-size:13px;margin:4px 0 8px"></div>
   <div id="mGrid" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-height:52vh;overflow:auto;padding:4px"></div>
   <div class="col"><button class="btn s o" data-close>Назад</button></div></div></div>
+<div id="tasksS" class="screen dim hidden"><div class="panel"><h2 class="o">📋 Задания дня</h2>
+  <div class="txt" style="font-size:13px">Новые задания каждый день. Выполни все 3 — получишь сундук!</div><div id="taskList"></div>
+  <div class="col"><button class="btn s o" data-close>Назад</button></div></div></div>
+<div id="chestS" class="screen dim hidden"><div class="panel"><h2 class="o">🎁 Сундуки</h2>
+  <div class="txt" style="font-size:13px">За победу падает сундук (если есть свободное место). Он открывается сам по таймеру.</div><div id="slotList"></div>
+  <div class="col"><button class="btn s o" data-close>Назад</button></div></div></div>
 <div id="settings" class="screen dim hidden"><div class="panel"><h2 class="o">⚙️ Настройки</h2>
   <div class="set o"><span>Графика</span><button class="btn" id="sGfx">Авто</button></div>
   <div class="set o"><span>Звук</span><button class="btn" id="sSnd">Вкл</button></div>
+  <div class="set o"><span>Музыка</span><button class="btn" id="sMus">Вкл</button></div>
   <div class="set o"><span>Вибрация</span><button class="btn" id="sVib">Вкл</button></div>
   <div class="set o" style="border:none"><span>Прогресс</span><button class="btn r" id="sReset">Сбросить</button></div>
   <div class="col"><button class="btn g o" id="bSetBack">Готово</button></div></div></div>
@@ -241,7 +251,7 @@ const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
 
 /* ================= SAVE ================= */
 const SKEY='hexoria2_save_v1';
-function defSave(){return{level:1,coins:0,gems:0,troph:0,claimed:0,xp:0,cards:{tank:{l:1,c:0},inf:{l:1,c:0},heli:{l:1,c:0},tur:{l:1,c:0}},up:{prod:0,start:0,cap:0,def:0,speed:0,tower:0,coin:0,upg:0,xp:0},deck:{inf:'inf',tank:'tank',heli:'heli',tur:'tur'},seen:{tank:1},gfx:'auto',sound:true,vib:true,tut:0,chestT:0,adT:0,stars:{},arenaSeen:1,done101:0};}
+function defSave(){return{level:1,coins:0,gems:0,troph:0,claimed:0,xp:0,cards:{tank:{l:1,c:0},inf:{l:1,c:0},heli:{l:1,c:0},tur:{l:1,c:0}},up:{prod:0,start:0,cap:0,def:0,speed:0,tower:0,coin:0,upg:0,xp:0},deck:{inf:'inf',tank:'tank',heli:'heli',tur:'tur'},seen:{tank:1},gfx:'auto',sound:true,vib:true,tut:0,chestT:0,adT:0,stars:{},arenaSeen:1,done101:0,music:true,daily:null,slots:[null,null,null]};}
 let save=defSave();
 try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s&&typeof s==='object'){const d=defSave(),cards=d.cards,up0=d.up,dk0=d.deck;Object.assign(d,s);d.cards=cards;for(const k in (s.cards||{}))cards[k]=Object.assign(cards[k]||{l:1,c:0},s.cards[k]);d.up=Object.assign(up0,s.up||{});d.deck=Object.assign(dk0,s.deck||{});d.seen=Object.assign({tank:1},s.seen||{});if(!s.stars){d.stars={};for(let i=1;i<d.level;i++)d.stars[i]=1;d.arenaSeen=99;}save=d;}}catch(e){}
 if(save.arenaSeen===99){save.arenaSeen=1;for(let i=1;i<=6;i++)if(save.level>=[1,16,33,51,69,86][i-1])save.arenaSeen=i;}
@@ -249,7 +259,7 @@ function store(){try{localStorage.setItem(SKEY,JSON.stringify(save));}catch(e){}
 
 /* ================= AUDIO ================= */
 let AC=null,noiseBuf=null,lastBoom=0;
-function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return;}try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}
+function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return;}try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}if(typeof musStart==='function')musStart();}
 function tone(f,d,type,v,f2,delay){if(!AC||!save.sound)return;const t=AC.currentTime+(delay||0);const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v||0.1,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+0.03);}
 function boom(v){if(!AC||!save.sound)return;const now=AC.currentTime;if(now-lastBoom<0.07)return;lastBoom=now;if(!noiseBuf){noiseBuf=AC.createBuffer(1,AC.sampleRate*0.45|0,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2.2);}const s=AC.createBufferSource();s.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=650;const g=AC.createGain();g.gain.value=v||0.2;s.connect(f);f.connect(g);g.connect(AC.destination);s.start();}
 const SFX={send:()=>tone(440,0.1,'triangle',0.08,820),cap:()=>{tone(523,0.1,'square',0.05);tone(659,0.1,'square',0.05,0,0.08);tone(784,0.18,'square',0.05,0,0.16);},lost:()=>tone(320,0.3,'sawtooth',0.05,150),click:()=>tone(760,0.05,'triangle',0.06),up:()=>{tone(600,0.08,'triangle',0.08,900);tone(900,0.14,'triangle',0.08,1350,0.07);},win:()=>{[523,659,784,1046,1318].forEach((f,i)=>tone(f,0.25,'triangle',0.09,0,i*0.12));},lose:()=>{[392,330,262,196].forEach((f,i)=>tone(f,0.32,'sawtooth',0.05,0,i*0.2));},coin:()=>{tone(1200,0.07,'square',0.04,1600);tone(1600,0.1,'square',0.04,2100,0.07);},shoot:()=>tone(240,0.12,'square',0.05,90),no:()=>tone(220,0.12,'square',0.04,180),warn:()=>{tone(880,0.12,'square',0.05);tone(880,0.12,'square',0.05,0,0.2);},reveal:()=>{[392,523,659,784,1046].forEach((f,i)=>tone(f,0.3,'triangle',0.08,0,i*0.09));}};
@@ -631,11 +641,12 @@ function sendTroops(b,t){
  const s={alive:true,type,owner:b.owner,team:L.teamOf[b.owner],n,tgt:t,src:b,path,seg:0,d:0,x:b.x,y:b.y,z:b.z,rx:b.x,rz:b.z,ry:b.y,yaw:Math.atan2(t.x-b.x,t.z-b.z),rot:0,ph:Math.random()*6,speed:UT[type].speed*ruleSpd(type)*(b.owner===1?CARD[deckCard(UNIT_CARD[type])].spd*(1+0.04*save.up.speed):1),lastN:-1};
  s.obj=squadObj(type,b.owner);s.obj.position.set(b.x,b.y,b.z);
  s.pin=pinEl();s.pin.el.style.setProperty('--c',TEAM[b.owner].css);
- SQ.push(s);b.pop=0.6;
+ SQ.push(s);b.pop=0.6;if(b.owner===1)task('send');
  return true;
 }
 function killSquad(s){explode(s.x,s.ry,s.z,s.type!==0);freeSquad(s);}
 function capture(b,o){
+ if(o===1&&L&&!L.ended){task('cap');if(L.capBy===2)task('heli');}
  const old=b.owner;b.owner=o;b.level=Math.max(1,b.level-1);b.tmat.color.copy(UCOL[o]);b.pop=1;
  wave(b.x,b.y,b.z,TEAM[o].u,b.baseS*1.1);puff(b.x,b.y+0.6,b.z,0xffd23f,10,2,0.08,2.5);
  territory();
@@ -643,7 +654,7 @@ function capture(b,o){
  if(b.type==='fort'&&o!==5)banner('Цитадель пала!','Добей остатки врага');
 }
 function arrive(s){
- const b=s.tgt;
+ const b=s.tgt;L.capBy=s.type;
  if(b.owner!==0&&L.teamOf[b.owner]===s.team){b.g+=s.n;b.pop=0.5;}
  else{
   const ar=BT[b.type].armor*(b.owner===1?1+0.05*save.up.def:1);const dmg=s.n*cardMul(s.owner,s.type)/ar;b.g-=dmg;
@@ -656,7 +667,7 @@ function arrive(s){
 const upCost=b=>Math.round(b.level*15*(b.owner===1?1-0.06*save.up.upg:1));
 const capOf=b=>BT[b.type].cap*(1+0.5*(b.level-1))*(b.owner===1?1+0.08*save.up.cap:1);
 const rateOf=b=>BT[b.type].rate*(1+0.3*(b.level-1))*L.prodMul[b.owner];
-function doUpgrade(b){if(b.level>=BT[b.type].maxL)return false;const c=upCost(b);if(b.g<c)return false;b.g-=c;b.level++;b.pop=1;wave(b.x,b.y,b.z,0xffd23f,b.baseS);if(b.owner===1){SFX.up();ftext(b.x,b.y+1.2,b.z,'Уровень '+b.level+'!','#ffd23a');}return true;}
+function doUpgrade(b){if(b.level>=BT[b.type].maxL)return false;const c=upCost(b);if(b.g<c)return false;b.g-=c;b.level++;b.pop=1;wave(b.x,b.y,b.z,0xffd23f,b.baseS);if(b.owner===1){task('upg');SFX.up();ftext(b.x,b.y+1.2,b.z,'Уровень '+b.level+'!','#ffd23a');}return true;}
 
 /* ================= UPDATE ================= */
 function update(dt){
@@ -884,8 +895,8 @@ function setShowModel(id){
 
 /* ================= UI ================= */
 let state='menu';
-window.__BR=()=>({get L(){return L;},get state(){return state;},get save(){return save;},store,startLevel,openMenu,openCards,openHangar,openShop,openRoad,openMap,arenaOf,claimable,update,sendTroops,endLevel,checkEnd,CARD,giveCards,reveal});
-const screens=['menu','shop','hangar','cardsS','road','settings','pauseS','endS','popup','reveal','mapS'];
+window.__BR=()=>({get L(){return L;},get state(){return state;},get save(){return save;},store,startLevel,openMenu,openTasks,openChests,task,daily,winChest,openCards,openHangar,openShop,openRoad,openMap,arenaOf,claimable,update,sendTroops,endLevel,checkEnd,CARD,giveCards,reveal});
+const screens=['menu','shop','hangar','cardsS','road','settings','pauseS','endS','popup','reveal','mapS','tasksS','chestS'];
 function show(id){screens.forEach(s=>$(s).classList.toggle('hidden',s!==id));}
 let toastTO=0;
 function toast(t,ms){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastTO);toastTO=setTimeout(()=>el.classList.remove('on'),ms||2600);}
@@ -902,7 +913,7 @@ function refresh(){
  const tier=save.claimed+1,need=tier*2;
  $('tbanIn').innerHTML=claimable()>0?'<div class="claim o">ЗАБРАТЬ НАГРАДЫ</div>':'<div style="display:flex;align-items:center;gap:6px"><span style="font-size:24px">🏆</span><div class="tbar" style="flex:1"><i style="width:'+Math.min(100,(save.troph-(tier-1)*2)/2*100)+'%"></i><span>'+Math.max(0,save.troph-(tier-1)*2)+'/2</span></div><span style="font-size:18px">'+tier+'</span></div>';
  $('dotCards').classList.toggle('on',Object.keys(CARD).some(k=>canUpCard(k)));$('dotHang').classList.toggle('on',HANG.some(it=>save.up[it.id]<it.max&&save.coins>=hCost(it)));
- $('dotShop').classList.toggle('on',save.chestT<=Date.now());
+ $('dotShop').classList.toggle('on',save.chestT<=Date.now());$('dotTasks').classList.toggle('on',taskCan());$('dotChest').classList.toggle('on',chestReady());
 }
 function modeText(m){return{'1x1':'Ты против Красных','2x1':'Ты + Зелёные против сильных Красных','2x2':'Ты + Зелёные против Красных и Жёлтых','1x1x1':'Каждый сам за себя','boss':'Победи босса и захвати Цитадель!'}[m];}
 function openMenu(){
@@ -933,12 +944,14 @@ function endLevel(win){
   if(win){
    const par=50+L.b.length*8;const st=L.time<par?3:L.time<par*1.8?2:1;
    const base=Math.round((15+n*3)*(L.boss?3:1)*(0.7+0.15*st)*(1+0.08*save.up.coin)),gems=L.boss?10:0;
+   task('win');if(st===3)task('star3');if(L.boss)task('boss');const chestGot=winChest(L.boss);
    const first=n>=save.level;const prevSt=save.stars[n]||0,tg=Math.max(0,st-prevSt);if(tg)save.stars[n]=st;
    save.coins+=base;save.gems+=gems;save.troph+=tg;const fin=n===101&&!save.done101;if(fin){save.done101=1;save.coins+=1000;save.gems+=100;}save.xp+=Math.round((L.boss?50:25)*(1+0.1*save.up.xp));save.level=Math.max(save.level,n+1);store();refresh();
    $('eTitle').textContent=L.boss?'БОСС ПОВЕРЖЕН!':'ПОБЕДА!';
    $('eStars').style.display='';[...$('eStars').children].forEach((s,i)=>{s.classList.remove('on');if(i<st)setTimeout(()=>{s.classList.add('on');SFX.coin();},300+i*280);});
    $('eRw').innerHTML='<div class="rwd">🪙 +<span id="eC">'+base+'</span></div>'+(tg?'<div class="rwd">🏆 +'+tg+'</div>':'')+(gems?'<div class="rwd">💎 +'+gems+'</div>':'');
    $('eSub').textContent='Время: '+Math.round(L.time)+' сек'+(st<3?' • быстрее = больше ★ и 🏆':'');
+   if(chestGot)$('eRw').innerHTML+='<div class="rwd">'+CH[chestGot].ico+'</div>';else if(save.slots.every(x=>x))$('eSub').textContent+=' • 🎁 места для сундуков заняты';
    if(fin)setTimeout(()=>popup('🏆 КАМПАНИЯ ПРОЙДЕНА!','Ты победил Верховного Адмирала и прошёл все 6 арен!<br>🪙 +1000 &nbsp; 💎 +100<br><span style="font-size:15px">Дальше — бесконечные Испытания: арены по кругу, враги сильнее.</span>',()=>show('endS')),900);
    SFX.win();vib([30,50,30]);
    mk('▶ x2 монет <span class="tag">реклама</span>','v',b=>{showRewarded('x2',()=>{save.coins+=base;store();refresh();$('eC').textContent=base*2;SFX.coin();b.disabled=true;b.textContent='✓ Получено';});});
@@ -970,7 +983,7 @@ function secondChance(){
  for(let i=SQ.length-1;i>=0;i--)if(!SQ[i].alive)SQ.splice(i,1);
  L.winT=1.5;show(null);state='play';banner('Второй шанс!','Вперёд, командир!',1300);
 }
-Ads.configure({placements:{x2:{on:true},chance:{on:true},chest:{on:true,cooldownSec:120,dailyLimit:20},coins:{on:true,cooldownSec:60,dailyLimit:15},next:{on:true},gift:{on:true}}});
+Ads.configure({placements:{x2:{on:true},chance:{on:true},chest:{on:true,cooldownSec:120,dailyLimit:20},coins:{on:true,cooldownSec:60,dailyLimit:15},next:{on:true},gift:{on:true},speed:{on:true,dailyLimit:12},taskx2:{on:true}}});
 let adPause=false;
 Ads.onPause=()=>{adPause=true;if(AC&&AC.state==='running')try{AC.suspend();}catch(e){}};
 Ads.onResume=()=>{adPause=false;last=performance.now();if(AC&&save.sound)try{AC.resume();}catch(e){}};
@@ -979,6 +992,46 @@ function showRewarded(pl,cb){if(typeof pl==='function'){cb=pl;pl='x2';}
 }
 function popup(title,html,cb){$('popT').textContent=title;$('popB').innerHTML=html;show('popup');$('popOk').onclick=()=>{SFX.click();cb?cb():show('menu');};}
 function giveCards(n){const ids=Object.keys(CARD).filter(id=>save.cards[id]&&unlocked(id));const W=ids.map(id=>RAR[CARD[id].r].w),tw=W.reduce((a,b)=>a+b,0);const pickW=()=>{let x=Math.random()*tw;for(let i=0;i<ids.length;i++){if((x-=W[i])<0)return ids[i];}return ids[0];};const got={};for(let i=0;i<n;i++){const id=pickW();got[id]=(got[id]||0)+1;save.cards[id].c+=1;}store();return Object.keys(got).map(id=>CARD[id].ico+' '+CARD[id].name+' +'+got[id]).join('<br>');}
+/* ===== daily tasks ===== */
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
+const TASKP=[{id:'win',t:'Победи в боях',n:3,i:'⚔️'},{id:'cap',t:'Захвати базы',n:20,i:'🚩'},{id:'send',t:'Отправь отряды',n:40,i:'➡️'},{id:'upg',t:'Улучши базы в бою',n:5,i:'⬆️'},{id:'heli',t:'Захвати базы вертолётами',n:4,i:'🚁',lv:4},{id:'star3',t:'Пройди уровни на ★★★',n:2,i:'⭐'},{id:'boss',t:'Победи босса',n:1,i:'👑',lv:12}];
+function daily(){if(!save.daily||save.daily.d!==today()){const r=mulberry(Date.now()/864e5|0);const pool=TASKP.filter(t=>!t.lv||save.level>=t.lv);const pick=[];while(pick.length<3&&pool.length){pick.push(pool.splice(Math.floor(r()*pool.length),1)[0]);}
+ save.daily={d:today(),tasks:pick.map(t=>({id:t.id,have:0,got:0})),chest:0,gift:0};store();}return save.daily;}
+function task(id){const D=daily();D.tasks.forEach(t=>{if(t.id===id){const P=TASKP.find(x=>x.id===id);if(t.have<P.n){t.have++;if(t.have===P.n&&state==='play')toast('📋 Задание выполнено: '+P.t+'!',2200);}}});}
+const taskCan=()=>{const D=daily();return !D.gift||D.tasks.some(t=>!t.got&&t.have>=TASKP.find(x=>x.id===t.id).n)||(!D.chest&&D.tasks.every(t=>t.got));};
+function openTasks(){refresh();show('tasksS');const D=daily(),box=$('taskList');box.innerHTML='';
+ const row=(ico,title,sub,pct,btn,cls,dis,fn)=>{const d=document.createElement('div');d.className='slot o';d.innerHTML='<div class="ci">'+ico+'</div><div class="tx"><b>'+title+'</b><br>'+sub+(pct>=0?'<div class="tbar2"><i style="width:'+pct+'%"></i></div>':'')+'</div>';const b=document.createElement('button');b.className='btn o '+cls;b.innerHTML=btn;b.disabled=dis;b.onclick=()=>{SFX.click();fn(b);};d.appendChild(b);box.appendChild(d);return d;};
+ const gc=80+save.level*3;
+ row('🎁','Подарок дня','🪙 '+gc,-1,D.gift?'✓ Взят':'Забрать',D.gift?'s':'g',!!D.gift,()=>{D.gift=1;save.coins+=gc;store();SFX.coin();popup('🎁 Подарок дня','🪙 +'+gc+'<br><span style="font-size:15px">Можно удвоить за рекламу:</span>',()=>openTasks());const b=document.createElement('button');b.className='btn v o';b.innerHTML='▶ x2 <span class="tag">реклама</span>';b.onclick=()=>showRewarded('gift',()=>{save.coins+=gc;store();SFX.coin();b.disabled=true;b.textContent='✓ +'+gc;});$('popB').appendChild(b);});
+ const rw=50+save.level*2;
+ D.tasks.forEach(t=>{const P=TASKP.find(x=>x.id===t.id),done=t.have>=P.n;row(P.i,P.t,Math.min(t.have,P.n)+' / '+P.n+' • 🪙 '+rw+' 💎 3',Math.min(100,t.have/P.n*100),t.got?'✓':done?'Забрать':'…',t.got?'s':done?'g':'s',t.got||!done,()=>{t.got=1;save.coins+=rw;save.gems+=3;store();SFX.coin();openTasks();});});
+ const all=D.tasks.every(t=>t.got),cc=150+save.level*5;
+ row('🧰','Сундук заданий','🪙 '+cc+' 💎 10 🃏 6',-1,D.chest?'✓ Открыт':all?'Открыть':'🔒',D.chest?'s':all?'y':'s',!all||!!D.chest,()=>{D.chest=1;save.coins+=cc;save.gems+=10;const h=giveCards(6);store();SFX.reveal();popup('🧰 Сундук заданий','🪙 +'+cc+' &nbsp; 💎 +10<br>'+h,()=>openTasks());const b=document.createElement('button');b.className='btn v o';b.innerHTML='▶ Ещё раз столько же монет <span class="tag">реклама</span>';b.onclick=()=>showRewarded('taskx2',()=>{save.coins+=cc;store();SFX.coin();b.disabled=true;b.textContent='✓ +'+cc;});$('popB').appendChild(b);});
+}
+/* ===== timed chests ===== */
+const CH={wood:{n:'Деревянный сундук',ico:'📦',min:15,k:1,cards:4,gems:0},silver:{n:'Серебряный сундук',ico:'🧳',min:60,k:2.5,cards:10,gems:3},gold:{n:'Золотой сундук',ico:'💰',min:180,k:6,cards:24,gems:10}};
+function winChest(boss){const i=save.slots.findIndex(x=>!x);if(i<0||save.level<2)return null;const r=Math.random();const t=boss?'gold':r<0.1?'gold':r<0.4?'silver':'wood';save.slots[i]={t,end:Date.now()+CH[t].min*60000};store();return t;}
+const chestReady=()=>save.slots.some(x=>x&&x.end<=Date.now());
+function openChestSlot(i){const c=save.slots[i];if(!c)return;const C=CH[c.t];const coins=Math.round((50+save.level*4)*C.k);save.coins+=coins;save.gems+=C.gems;const h=giveCards(C.cards);save.slots[i]=null;store();SFX.reveal();vib(40);popup(C.ico+' '+C.n,'🪙 +'+coins+(C.gems?' &nbsp; 💎 +'+C.gems:'')+'<br>'+h,()=>openChests());}
+function openChests(){refresh();show('chestS');const box=$('slotList');box.innerHTML='';
+ save.slots.forEach((c,i)=>{const d=document.createElement('div');d.className='slot o';
+  if(!c){d.innerHTML='<div class="ci" style="opacity:.4">▫️</div><div class="tx"><b>Пусто</b><br>Победи в бою — и тут появится сундук</div>';box.appendChild(d);return;}
+  const C=CH[c.t],left=Math.max(0,c.end-Date.now()),m=Math.ceil(left/60000);
+  d.innerHTML='<div class="ci">'+C.ico+'</div><div class="tx"><b>'+C.n+'</b><br>'+(left>0?'⏳ '+(m>=60?Math.floor(m/60)+' ч '+(m%60)+' мин':m+' мин'):'Готов!')+'<div class="tbar2"><i style="width:'+Math.round(100-left/(C.min*600))+'%"></i></div></div>';
+  const col=document.createElement('div');col.style.cssText='display:flex;flex-direction:column;gap:6px';
+  const mk=(t,cls,dis,fn)=>{const b=document.createElement('button');b.className='btn o '+cls;b.innerHTML=t;b.disabled=dis;b.onclick=()=>{SFX.click();fn();};col.appendChild(b);};
+  if(left<=0)mk('Открыть','g',false,()=>openChestSlot(i));
+  else{const gc=Math.max(1,Math.ceil(m/6));mk('▶ −30 мин','v',false,()=>showRewarded('speed',()=>{c.end-=30*60000;store();openChests();}));mk('💎 '+gc,'y',save.gems<gc,()=>{if(save.gems<gc)return;save.gems-=gc;c.end=0;store();openChestSlot(i);});}
+  d.appendChild(col);box.appendChild(d);});
+}
+/* ===== music ===== */
+let musT=null,musStep=0;
+const MEL=[659,0,784,659,523,0,587,659, 784,0,880,784,659,0,587,523, 523,0,659,523,440,0,494,523, 587,0,659,587,494,0,523,0];
+const BAS=[131,131,196,196,175,175,196,196];
+function musTick(){if(!AC||!save.music||!save.sound||adPause||document.hidden||!(state==='menu'||state==='play'||state==='intro'))return;const t=AC.currentTime+0.02,i=musStep++%32;const f=MEL[i];
+ const nt=(fr,d,type,v)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=fr;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+0.05);};
+ if(f)nt(f,0.2,'triangle',0.035);if(i%4===0)nt(BAS[(i/4)%8],0.38,'sine',0.06);if(i%2===1)nt(3200,0.03,'square',0.006);}
+function musStart(){if(!musT)musT=setInterval(musTick,210);}
 /* trophy road */
 const ROADMAX=150;
 function tierReward(k){if(k%25===0)return{t:'mega',v:500+k*20};if(k%10===0)return{t:'chest',v:300+k*10};const c=[['coins',100+k*25],['cards',3+Math.floor(k/2)],['gems',5+k],['coins',200+k*30],['cards',6+k],['gems',10+k*2]];const r=c[(k-1)%c.length];return{t:r[0],v:r[1]};}
@@ -1035,7 +1088,7 @@ function openShop(){refresh();show('shop');const box=$('shopList');box.innerHTML
   {ico:'💰',name:'Мешок монет',desc:'300 монет',btn:'💎 20',cls:'y',dis:save.gems<20,fn:()=>{save.gems-=20;save.coins+=300;store();SFX.coin();openShop();}},
   {ico:'🃏',name:'Пачка карт',desc:'8 случайных карт',btn:'💎 30',cls:'y',dis:save.gems<30,fn:()=>{save.gems-=30;const h=giveCards(8);store();popup('🃏 Карты',h,()=>openShop());}}];
  items.forEach(it=>{const d=document.createElement('div');d.className='item';d.innerHTML='<div class="ic">'+it.ico+'</div><div class="tx"><b>'+it.name+'</b>'+it.desc+'</div>';const b=document.createElement('button');b.className='btn o '+it.cls;b.textContent=it.btn;b.disabled=it.dis;b.onclick=()=>{SFX.click();it.fn();};d.appendChild(b);box.appendChild(d);});}
-setInterval(()=>{if(!$('shop').classList.contains('hidden'))openShop();if(state==='menu')refresh();},1000);
+setInterval(()=>{if(!$('shop').classList.contains('hidden'))openShop();if(!$('chestS').classList.contains('hidden'))openChests();if(state==='menu')refresh();},1000);
 
 function pause(){if(state!=='play'&&state!=='intro')return;state='pause';show('pauseS');}
 $('bPause').onclick=()=>{SFX.click();pause();};
@@ -1049,7 +1102,7 @@ $('bSet').onclick=()=>{SFX.click();setBack='menu';openSettings();};
 $('bSetBack').onclick=()=>{SFX.click();show(setBack);};
 $('bPlay').onclick=()=>{SFX.click();startLevel(save.level);};
 $('bRoad').onclick=()=>{SFX.click();openRoad();};
-$('sTour').onclick=()=>toast('🏆 Турнир откроется с 20 уровня');
+$('sTour').onclick=()=>{SFX.click();audioInit();openChests();};
 let mapA=0;
 function openMap(ai){if(ai===undefined)ai=Math.min(5,arenaIdx(Math.min(save.level,101)));mapA=Math.max(0,Math.min(5,ai));const a=ARENAS[mapA];show('mapS');$('mapS').style.background=a.bg;
  const tot=Object.keys(save.stars).filter(k=>k>=a.from&&k<=a.to).reduce((s,k)=>s+save.stars[k],0);
@@ -1064,11 +1117,12 @@ function openMap(ai){if(ai===undefined)ai=Math.min(5,arenaIdx(Math.min(save.leve
 $('mPrev').onclick=()=>{SFX.click();openMap(mapA-1);};$('mNext').onclick=()=>{SFX.click();openMap(mapA+1);};
 $('sCamp').onclick=()=>{SFX.click();audioInit();openMap();};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{SFX.click();openMenu();});
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{SFX.click();audioInit();const t=b.dataset.t;if(t==='shop')openShop();else if(t==='hangar')openHangar();else if(t==='cards')openCards();else if(t==='clan')toast('🛡️ Кланы откроются с 15 уровня');else startLevel(save.level);});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{SFX.click();audioInit();const t=b.dataset.t;if(t==='shop')openShop();else if(t==='hangar')openHangar();else if(t==='cards')openCards();else if(t==='tasks')openTasks();else startLevel(save.level);});
 const GFXN={auto:'Авто',low:'Низкая',med:'Средняя',high:'Высокая'};
-function openSettings(){$('sGfx').textContent=GFXN[save.gfx];$('sSnd').textContent=save.sound?'🔊 Вкл':'🔇 Выкл';$('sVib').textContent=save.vib?'Вкл':'Выкл';$('sReset').textContent='Сбросить';show('settings');}
+function openSettings(){$('sGfx').textContent=GFXN[save.gfx];$('sSnd').textContent=save.sound?'🔊 Вкл':'🔇 Выкл';$('sMus').textContent=save.music?'🎵 Вкл':'Выкл';$('sVib').textContent=save.vib?'Вкл':'Выкл';$('sReset').textContent='Сбросить';show('settings');}
 $('sGfx').onclick=()=>{const o=['auto','low','med','high'];save.gfx=o[(o.indexOf(save.gfx)+1)%4];Q=save.gfx==='auto'?guessQ():GQ[save.gfx];applyQuality();store();openSettings();};
 $('sSnd').onclick=()=>{save.sound=!save.sound;store();audioInit();SFX.click();openSettings();};
+$('sMus').onclick=()=>{save.music=!save.music;store();audioInit();musStart();SFX.click();openSettings();};
 $('sVib').onclick=()=>{save.vib=!save.vib;store();vib(40);openSettings();};
 $('sReset').onclick=e=>{const b=e.currentTarget;if(b.textContent!=='Точно?'){b.textContent='Точно?';return;}const keep={gfx:save.gfx,sound:save.sound,vib:save.vib};save=Object.assign(defSave(),keep);store();openMenu();};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});

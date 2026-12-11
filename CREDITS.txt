@@ -1,0 +1,4 @@
+Brigadoo: Trophy Road
+Идея и исходная версия: пользователь (сделана в чате на телефоне, как Hexoria v2).
+three.js r128 — MIT License, (c) 2010-2021 three.js authors, https://threejs.org
+Вся графика сделана кодом, сторонних моделей нет.

@@ -168,7 +168,7 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:"Arial Black","Treb
     <div class="sides">
       <div class="side o" id="sTour">🏆<div class="lk">🔒</div><span>Турнир<br>с ур. 20</span></div>
       <button class="btn g o" id="bPlay">УРОВЕНЬ 1</button>
-      <div class="side o" id="sCamp">🗺️<div class="lk">🔒</div><span>Кампания<br>с ур. 30</span></div>
+      <div class="side o" id="sCamp">🗺️<span>Карта<br>уровней</span></div>
     </div>
     <div class="tabs o">
       <button data-t="shop">🛒<span>Магазин</span><i class="dot" id="dotShop"></i></button>
@@ -194,6 +194,11 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:"Arial Black","Treb
   <div id="roadList"></div>
   <button class="btn back o" data-close>⬅</button>
 </div>
+<div id="mapS" class="screen dim hidden"><div class="panel">
+  <div style="display:flex;align-items:center;gap:8px;justify-content:space-between"><button class="btn s o" id="mPrev" style="width:56px;flex:none;padding:10px 0">◀</button><h2 class="o" id="mName" style="font-size:20px">Арена</h2><button class="btn s o" id="mNext" style="width:56px;flex:none;padding:10px 0">▶</button></div>
+  <div class="txt" id="mRule" style="font-size:13px;margin:4px 0 8px"></div>
+  <div id="mGrid" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-height:52vh;overflow:auto;padding:4px"></div>
+  <div class="col"><button class="btn s o" data-close>Назад</button></div></div></div>
 <div id="settings" class="screen dim hidden"><div class="panel"><h2 class="o">⚙️ Настройки</h2>
   <div class="set o"><span>Графика</span><button class="btn" id="sGfx">Авто</button></div>
   <div class="set o"><span>Звук</span><button class="btn" id="sSnd">Вкл</button></div>
@@ -236,9 +241,10 @@ const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
 
 /* ================= SAVE ================= */
 const SKEY='hexoria2_save_v1';
-function defSave(){return{level:1,coins:0,gems:0,troph:0,claimed:0,xp:0,cards:{tank:{l:1,c:0},inf:{l:1,c:0},heli:{l:1,c:0},tur:{l:1,c:0}},up:{prod:0,start:0,cap:0,def:0,speed:0,tower:0,coin:0,upg:0,xp:0},deck:{inf:'inf',tank:'tank',heli:'heli',tur:'tur'},seen:{tank:1},gfx:'auto',sound:true,vib:true,tut:0,chestT:0,adT:0};}
+function defSave(){return{level:1,coins:0,gems:0,troph:0,claimed:0,xp:0,cards:{tank:{l:1,c:0},inf:{l:1,c:0},heli:{l:1,c:0},tur:{l:1,c:0}},up:{prod:0,start:0,cap:0,def:0,speed:0,tower:0,coin:0,upg:0,xp:0},deck:{inf:'inf',tank:'tank',heli:'heli',tur:'tur'},seen:{tank:1},gfx:'auto',sound:true,vib:true,tut:0,chestT:0,adT:0,stars:{},arenaSeen:1,done101:0};}
 let save=defSave();
-try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s&&typeof s==='object'){const d=defSave(),cards=d.cards,up0=d.up,dk0=d.deck;Object.assign(d,s);d.cards=cards;for(const k in (s.cards||{}))cards[k]=Object.assign(cards[k]||{l:1,c:0},s.cards[k]);d.up=Object.assign(up0,s.up||{});d.deck=Object.assign(dk0,s.deck||{});d.seen=Object.assign({tank:1},s.seen||{});save=d;}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s&&typeof s==='object'){const d=defSave(),cards=d.cards,up0=d.up,dk0=d.deck;Object.assign(d,s);d.cards=cards;for(const k in (s.cards||{}))cards[k]=Object.assign(cards[k]||{l:1,c:0},s.cards[k]);d.up=Object.assign(up0,s.up||{});d.deck=Object.assign(dk0,s.deck||{});d.seen=Object.assign({tank:1},s.seen||{});if(!s.stars){d.stars={};for(let i=1;i<d.level;i++)d.stars[i]=1;d.arenaSeen=99;}save=d;}}catch(e){}
+if(save.arenaSeen===99){save.arenaSeen=1;for(let i=1;i<=6;i++)if(save.level>=[1,16,33,51,69,86][i-1])save.arenaSeen=i;}
 function store(){try{localStorage.setItem(SKEY,JSON.stringify(save));}catch(e){}}
 
 /* ================= AUDIO ================= */
@@ -261,7 +267,7 @@ renderer.setClearColor(0x000000,0);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=Q>=2?T.PCFSoftShadowMap:T.PCFShadowMap;
 const scene=new T.Scene();
 const camera=new T.PerspectiveCamera(34,1,0.5,240);
-scene.add(new T.HemisphereLight(0xffffff,0x8fb6e8,0.72));
+const hemiL=new T.HemisphereLight(0xffffff,0x8fb6e8,0.72);scene.add(hemiL);
 const sun=new T.DirectionalLight(0xffffff,0.62);scene.add(sun);scene.add(sun.target);
 sun.shadow.camera.near=1;sun.shadow.camera.far=80;sun.shadow.bias=-0.0015;
 const world=new T.Group();scene.add(world);
@@ -402,9 +408,32 @@ const hdist=(a,b)=>{const dq=a.q-b.q,dr=a.r-b.r;return(Math.abs(dq)+Math.abs(dr)
 function cubeRound(fq,fr){const fs=-fq-fr;let q=Math.round(fq),r=Math.round(fr);const s=Math.round(fs);const dq=Math.abs(q-fq),dr=Math.abs(r-fr),ds=Math.abs(s-fs);if(dq>dr&&dq>ds)q=-r-s;else if(dr>ds)r=-q-s;return{q,r};}
 function hexLine(a,b){const N=hdist(a,b),out=[];for(let i=0;i<=N;i++){const t=N?i/N:0;out.push(cubeRound(a.q+(b.q-a.q)*t+1e-6,a.r+(b.r-a.r)*t+1e-6));}return out;}
 const BOSSES=['Генерал Бульдозер','Адмирал Ураган','Маршал Гром','Барон Броня','Капитан Шторм','Командор Вихрь'];
-const bossName=n=>BOSSES[(Math.floor(n/10)-1)%BOSSES.length];
+const bossName=n=>n===101?'Верховный Адмирал Тайфун':BOSSES[(Math.floor(n/10)-1)%BOSSES.length];
+const ARENAS=[
+ {from:1,to:15,n:'Зелёная бухта',ico:'🏝️',bg:'linear-gradient(180deg,#72e6fd 0%,#41b8e6 30%,#2584c4 62%,#0d3f86 100%)',tile:0xd7cef1,dark:0xbdb1e4,rock:0xcabef0,dec:'palm',hemi:0x8fb6e8,rule:null,rt:'Тёплое море и пальмы. Учимся командовать!'},
+ {from:16,to:32,n:'Песчаный каньон',ico:'🏜️',bg:'linear-gradient(180deg,#ffe7ad 0%,#f6c26b 30%,#3fb6c9 60%,#17708f 100%)',tile:0xf3ddb0,dark:0xe2c48f,rock:0xe0a868,dec:'cactus',hemi:0xe8c48f,rule:'sand',rt:'Песчаная буря: вертолёты летят на 15% медленнее (у всех)'},
+ {from:33,to:50,n:'Ледяной фьорд',ico:'🧊',bg:'linear-gradient(180deg,#eef9ff 0%,#b5e2f7 30%,#5aa7d6 62%,#1d4f8f 100%)',tile:0xe9f1fb,dark:0xcfdcef,rock:0xbcd9ee,dec:'pine',hemi:0xbfe0ff,rule:'ice',rt:'Скользкий лёд: танки едут на 15% быстрее (у всех)'},
+ {from:51,to:68,n:'Огненный вулкан',ico:'🌋',bg:'linear-gradient(180deg,#ffb48a 0%,#ff7d5c 28%,#7a3b62 62%,#2b1640 100%)',tile:0xe2cbbd,dark:0xcfb2a2,rock:0x7a6470,dec:'lava',hemi:0xff9a7a,rule:'lava',rt:'Жар вулкана: все пушки стреляют на 20% чаще'},
+ {from:69,to:85,n:'Ночной архипелаг',ico:'🌙',bg:'linear-gradient(180deg,#4a4f9f 0%,#2f3480 35%,#1b2862 65%,#0a1236 100%)',tile:0xc4c1ea,dark:0xa9a5da,rock:0x8f8cc2,dec:'crystal',hemi:0x7b86d9,rule:'night',rt:'Ночь: пушки видят на 15% ближе — проскакивай мимо!'},
+ {from:86,to:101,n:'Небесные острова',ico:'☁️',bg:'linear-gradient(180deg,#ffd9f2 0%,#cdc9ff 35%,#a3dbff 65%,#6fb0ff 100%)',tile:0xf7f0ff,dark:0xe4d8fa,rock:0xffffff,dec:'cloud',hemi:0xffd6f0,rule:'wind',rt:'Попутный ветер: вертолёты летят на 20% быстрее (у всех)'}];
+const arenaIdx=n=>n>101?Math.floor((n-102)/17)%6:Math.max(0,ARENAS.findIndex(a=>n>=a.from&&n<=a.to));
+const arenaOf=n=>ARENAS[arenaIdx(n)];
+const ruleSpd=(type)=>{const r=L&&L.rule;return r==='sand'&&type===2?0.85:r==='wind'&&type===2?1.2:r==='ice'&&type===1?1.15:1;};
+const rangeMul=()=>L&&L.rule==='night'?0.85:1;
+const DEC={};
+function decGeo(k){if(DEC[k])return DEC[k];const S=[];
+ if(k==='palm'){S.push(part(cyl(0.05,0.08,0.9,6),0xa8743f,0.05,0.45,0,0,0,0.12));for(let i=0;i<5;i++){const a=i*PI*2/5;S.push(part(box(0.55,0.04,0.16),0x3fbf4a,0.1+Math.cos(a)*0.25,0.92,Math.sin(a)*0.25,0,-a,-0.35));}S.push(part(sph(0.07),0x7a4a22,0.12,0.86,0.04));}
+ else if(k==='cactus'){S.push(part(cyl(0.11,0.12,0.7,8),0x4caf50,0,0.35,0));S.push(part(cyl(0.06,0.06,0.28,6),0x4caf50,0.18,0.42,0,0,0,PI/2));S.push(part(cyl(0.06,0.06,0.22,6),0x4caf50,0.3,0.55,0));S.push(part(cyl(0.05,0.05,0.2,6),0x4caf50,-0.16,0.3,0,0,0,PI/2));S.push(part(cyl(0.05,0.05,0.18,6),0x4caf50,-0.26,0.4,0));S.push(part(sph(0.06),0xff6fa8,0,0.72,0));}
+ else if(k==='pine'){S.push(part(cyl(0.05,0.06,0.25,6),0x8a5a33,0,0.12,0));S.push(part(cone(0.36,0.5,7),0x2e8b57,0,0.45,0));S.push(part(cone(0.27,0.42,7),0x3aa267,0,0.72,0));S.push(part(cone(0.16,0.22,7),0xffffff,0,0.92,0));}
+ else if(k==='lava'){S.push(part(cone(0.42,0.6,7),0x5b4652,0,0.3,0));S.push(part(cyl(0.14,0.14,0.05,7),0xff7a1a,0,0.6,0));S.push(part(sph(0.08),0xffd23f,0.05,0.66,0));}
+ else if(k==='crystal'){S.push(part(cone(0.12,0.6,5),0x7ef3ff,0,0.3,0));S.push(part(cone(0.08,0.4,5),0xc59bff,0.16,0.2,0.05,0,0,-0.35));S.push(part(cone(0.07,0.34,5),0x9ff7d8,-0.14,0.17,-0.04,0,0,0.4));}
+ else {S.push(part(sph(0.26),0xffffff,0,0.35,0));S.push(part(sph(0.2),0xffffff,0.25,0.3,0.05));S.push(part(sph(0.18),0xffffff,-0.24,0.29,-0.03));S.push(part(sph(0.12),0xffe9fb,0.05,0.5,0.1));}
+ return DEC[k]=merge(S);}
+const decMat=new T.MeshLambertMaterial({vertexColors:true});
+const decMatGlow=new T.MeshBasicMaterial({vertexColors:true});
+function applyArena(n){const a=arenaOf(n);TCOL[0].set(a.tile);DCOL[0].set(a.dark);ROCK.set(a.rock);hemiL.groundColor.set(a.hemi);document.body.style.background=a.bg;}
 const MODEN={'1x1':'1×1','2x1':'2×1','2x2':'2×2','1x1x1':'1×1×1','boss':'БОСС'};
-function modeOf(n){if(n%10===0)return'boss';if(n<=3)return'1x1';if(n===4)return'2x1';if(n===6)return'2x2';if(n===8)return'1x1x1';const r=mulberry(n*31+7);const pool=['1x1','1x1','2x1','2x2','1x1x1'];return pool[Math.floor(r()*pool.length)];}
+function modeOf(n){if(n%10===0||n===101)return'boss';if(n<=3)return'1x1';if(n===4)return'2x1';if(n===6)return'2x2';if(n===8)return'1x1x1';const r=mulberry(n*31+7);const pool=['1x1','1x1','2x1','2x2','1x1x1'];return pool[Math.floor(r()*pool.length)];}
 const cardMul=(o,ty)=>o===1?cardPow(deckCard(UNIT_CARD[ty]))*(L&&L.trialSlot===UNIT_CARD[ty]?1.15:1):(L&&o>1&&L.teamOf[o]!==L.teamOf[1]?1+Math.min(0.3,L.n*0.006):1);
 
 /* ================= LEVEL GEN ================= */
@@ -426,7 +455,7 @@ function genLevel(n){
  if(mode==='1x1'){const p=at(0,R-1);pair(addA(p,'garage',1,pg),addA(mir(p),'garage',3,ag));teamOf[1]=1;teamOf[3]=2;}
  else if(mode==='2x1'||mode==='2x2'){const p=at(-XM*0.5,R-1),a=at(XM*0.5,R-1);const i1=addA(p,'garage',1,pg),i2=addA(a,'garage',2,ag);pair(i1,addA(mir(p),'garage',3,ag));pair(i2,addA(mir(a),'garage',mode==='2x2'?4:3,ag));teamOf[1]=teamOf[2]=1;teamOf[3]=teamOf[4]=2;}
  else if(mode==='1x1x1'){addA(at(0,R-1),'garage',1,pg);addA(at(-XM*0.6,-(R-1)),'garage',3,ag);addA(at(XM*0.6,-(R-1)),'garage',4,ag);teamOf[1]=1;teamOf[3]=2;teamOf[4]=3;}
- else{const p=at(0,R-1);pair(addA(p,'garage',1,pg),addA(mir(p),'fort',5,50+Math.floor(n*1.5)));teamOf[1]=1;teamOf[5]=2;}
+ else{const p=at(0,R-1);pair(addA(p,'garage',1,pg),addA(mir(p),'fort',5,50+Math.floor(Math.min(n,101)*1.5)+(n===101?40:0)));teamOf[1]=1;teamOf[5]=2;}
  let minR=split?2:0;
  const okPos=(p,d)=>Math.abs(p.r)<=R-1&&Math.abs(p.r)>=minR&&Math.abs(hx(p.q,p.r))<=XM-SQ3*0.5&&A.every(a=>hdist(a,p)>=d);
  const types=[['garage',3]];if(n>=2)types.push(['barracks',4]);if(n>=3)types.push(['heli',2]);if(n>=4)types.push(['turret',2]);
@@ -489,14 +518,16 @@ function disposeLevel(){
 }
 function buildLevel(n){
  disposeLevel();
+ applyArena(n);
  const G=genLevel(n);
- L=Object.assign(G,{b:[],time:0,ai:{},projs:[],puffs:[],lastLost:null,barrage:null,bossT:14,winT:0,ended:false,usedChance:false,pc:new Map(),shake:0,fortMax:1,tutT:0,sent:false});
+ L=Object.assign(G,{rule:arenaOf(n).rule,b:[],time:0,ai:{},projs:[],puffs:[],lastLost:null,barrage:null,bossT:14,winT:0,ended:false,usedChance:false,pc:new Map(),shake:0,fortMax:1,tutT:0,sent:false});
  const tm=new T.InstancedMesh(tileGeo,new T.MeshLambertMaterial({vertexColors:true}),L.tiles.length);
  const nl=L.tiles.filter(t=>!t.rock).length;
  const hm=new T.InstancedMesh(haloGeo,haloMat,L.tiles.length);
  L.tiles.forEach((t,i)=>{D.rotation.set(0,0,0);D.position.set(t.x,-0.2,t.z);D.scale.set(1,t.top+0.2,1);D.updateMatrix();tm.setMatrixAt(i,D.matrix);tm.setColorAt(i,t.cur);D.position.set(t.x,0.0,t.z);D.scale.set(1,1,1);D.updateMatrix();hm.setMatrixAt(i,D.matrix);});
  tm.receiveShadow=true;tm.castShadow=Q>=2;tm.frustumCulled=hm.frustumCulled=false;tm.userData.ownMat=true;
  levelGroup.add(tm,hm);L.tileMesh=tm;
+ {const ar=arenaOf(n),rr=mulberry(n*77+3),spots=L.tiles.filter(t=>t.rock&&rr()<0.3);if(spots.length){const dm=new T.InstancedMesh(decGeo(ar.dec),ar.dec==='crystal'?decMatGlow:decMat,spots.length);spots.forEach((t,i)=>{D.position.set(t.x,t.top,t.z);D.rotation.set(0,rr()*PI*2,0);const sc=0.75+rr()*0.5;D.scale.set(sc,sc,sc);D.updateMatrix();dm.setMatrixAt(i,D.matrix);});dm.castShadow=Q>=1;dm.frustumCulled=false;levelGroup.add(dm);D.rotation.set(0,0,0);D.scale.set(1,1,1);}}
  L.A.forEach((a,i)=>L.b.push(makeBuilding(a,i)));
  const owners=new Set(L.A.map(a=>a.owner).filter(o=>o>1));
  owners.forEach(o=>L.ai[o]={t:1.5+Math.random(),p:aiParams(o)});
@@ -505,7 +536,7 @@ function buildLevel(n){
  const f=L.b.find(b=>b.type==='fort');L.fortMax=f?f.g:1;
  territory();L.tiles.forEach(t=>{t.cur.copy(t.tgt);tm.setColorAt(t.i,t.cur);});tm.instanceColor.needsUpdate=true;
  if(L.boss){$('bossbar').classList.remove('hidden');$('bossName').textContent='👑 '+bossName(n);}else $('bossbar').classList.add('hidden');
- $('lvlPill').textContent='Уровень '+n;
+ $('lvlPill').textContent=arenaOf(n).ico+' Уровень '+n;
  fitCamera();
 }
 function makeBuilding(a,i){
@@ -518,7 +549,7 @@ function makeBuilding(a,i){
  grp.rotation.y=(a.mi>=0&&L.A.indexOf(a)>a.mi)?PI:0;
  let head=null,range=null;
  if(a.type==='turret'){head=new T.Group();head.position.y=0.3;const ht=new T.Mesh(GEO.tur_t,tmat),hs=new T.Mesh(GEO.tur_s,matV);ht.castShadow=hs.castShadow=true;head.add(ht,hs);grp.add(head);}
- if(BT[a.type].range){const rg=BT[a.type].range;range=new T.Group();const fill=new T.Mesh(new T.CircleGeometry(rg,48),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.09,depthWrite:false}));const edge=new T.Mesh(new T.RingGeometry(rg-0.05,rg,48),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.45,depthWrite:false}));fill.userData.ownMat=edge.userData.ownMat=true;fill.renderOrder=edge.renderOrder=2;range.add(fill,edge);range.rotation.x=-PI/2;range.position.set(t.x,t.top+0.06,t.z);levelGroup.add(range);}
+ if(BT[a.type].range){const rg=BT[a.type].range*rangeMul();range=new T.Group();const fill=new T.Mesh(new T.CircleGeometry(rg,48),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.09,depthWrite:false}));const edge=new T.Mesh(new T.RingGeometry(rg-0.05,rg,48),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.45,depthWrite:false}));fill.userData.ownMat=edge.userData.ownMat=true;fill.renderOrder=edge.renderOrder=2;range.add(fill,edge);range.rotation.x=-PI/2;range.position.set(t.x,t.top+0.06,t.z);levelGroup.add(range);}
  const baseS=a.type==='fort'?1.4:1;grp.scale.setScalar(baseS);
  const ring=new T.Mesh(ringGeo,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.95,depthWrite:false}));ring.userData.ownMat=true;
  ring.rotation.x=-PI/2;ring.position.set(t.x,t.top+0.04,t.z);ring.scale.setScalar(baseS);ring.visible=false;ring.renderOrder=3;
@@ -597,7 +628,7 @@ function sendTroops(b,t){
  if(!path&&b.type==='fort'){type=2;path=routeFor(b,t,2);}
  if(!path)return false;
  b.g-=n;
- const s={alive:true,type,owner:b.owner,team:L.teamOf[b.owner],n,tgt:t,src:b,path,seg:0,d:0,x:b.x,y:b.y,z:b.z,rx:b.x,rz:b.z,ry:b.y,yaw:Math.atan2(t.x-b.x,t.z-b.z),rot:0,ph:Math.random()*6,speed:UT[type].speed*(b.owner===1?CARD[deckCard(UNIT_CARD[type])].spd*(1+0.04*save.up.speed):1),lastN:-1};
+ const s={alive:true,type,owner:b.owner,team:L.teamOf[b.owner],n,tgt:t,src:b,path,seg:0,d:0,x:b.x,y:b.y,z:b.z,rx:b.x,rz:b.z,ry:b.y,yaw:Math.atan2(t.x-b.x,t.z-b.z),rot:0,ph:Math.random()*6,speed:UT[type].speed*ruleSpd(type)*(b.owner===1?CARD[deckCard(UNIT_CARD[type])].spd*(1+0.04*save.up.speed):1),lastN:-1};
  s.obj=squadObj(type,b.owner);s.obj.position.set(b.x,b.y,b.z);
  s.pin=pinEl();s.pin.el.style.setProperty('--c',TEAM[b.owner].css);
  SQ.push(s);b.pop=0.6;
@@ -632,9 +663,9 @@ function update(dt){
  L.time+=dt;
  for(const b of L.b){
   if(b.owner!==0){const cap=capOf(b);if(b.g<cap)b.g=Math.min(cap,b.g+rateOf(b)*dt);else b.g-=(b.g-cap)*0.4*dt;}
-  const rg=BT[b.type].range;
+  const rg=BT[b.type].range&&BT[b.type].range*rangeMul();
   if(rg){b.shootT-=dt;if(b.shootT<=0){const tm=L.teamOf[b.owner];let best=null,bd=rg*rg;for(const s of SQ){if(!s.alive||(b.owner!==0&&s.team===tm))continue;const dx=s.x-b.x,dz=s.z-b.z,d=dx*dx+dz*dz;if(d<bd){bd=d;best=s;}}
-   if(best){const tc=CARD[deckCard('tur')],lvB=b.owner===1?cardPow(deckCard('tur'))*(1+0.08*save.up.tower):1;b.shootT=(b.type==='fort'?0.6:1.0)/((1+0.25*(b.level-1))*(b.owner===1?tc.spd*(1+0.08*save.up.tower):1));const ang=Math.atan2(best.x-b.x,best.z-b.z)-b.grp.rotation.y;if(b.head){b.head.rotation.y=ang;b.recoil=1;}const hy=b.y+(b.type==='fort'?1.8:0.5);if(L.projs.length<MAXPR)L.projs.push({x:b.x+Math.sin(ang+b.grp.rotation.y)*0.6,y:hy,z:b.z+Math.cos(ang+b.grp.rotation.y)*0.6,s:best,dmg:(b.type==='fort'?2:1)*lvB,owner:b.owner});puff(b.x+Math.sin(ang+b.grp.rotation.y)*0.7,hy,b.z+Math.cos(ang+b.grp.rotation.y)*0.7,0xffe7a0,3,0.8,0.08,0.6);SFX.shoot();}else b.shootT=0.15;}}
+   if(best){const tc=CARD[deckCard('tur')],lvB=b.owner===1?cardPow(deckCard('tur'))*(1+0.08*save.up.tower):1;b.shootT=(b.type==='fort'?0.6:1.0)/(L.rule==='lava'?1.2:1)/((1+0.25*(b.level-1))*(b.owner===1?tc.spd*(1+0.08*save.up.tower):1));const ang=Math.atan2(best.x-b.x,best.z-b.z)-b.grp.rotation.y;if(b.head){b.head.rotation.y=ang;b.recoil=1;}const hy=b.y+(b.type==='fort'?1.8:0.5);if(L.projs.length<MAXPR)L.projs.push({x:b.x+Math.sin(ang+b.grp.rotation.y)*0.6,y:hy,z:b.z+Math.cos(ang+b.grp.rotation.y)*0.6,s:best,dmg:(b.type==='fort'?2:1)*lvB,owner:b.owner});puff(b.x+Math.sin(ang+b.grp.rotation.y)*0.7,hy,b.z+Math.cos(ang+b.grp.rotation.y)*0.7,0xffe7a0,3,0.8,0.08,0.6);SFX.shoot();}else b.shootT=0.15;}}
   if((b.type==='garage'||b.type==='fort')&&b.owner!==0&&Q>0){b.smokeT-=dt;if(b.smokeT<=0){b.smokeT=0.7+Math.random()*0.9;puff(b.x+(b.grp.rotation.y?-0.3:0.3),b.y+1.05,b.z+(b.grp.rotation.y?0.02:-0.02),0xe9edf3,1,0.12,0.09,0.7);}}
  }
  // squads move
@@ -853,8 +884,8 @@ function setShowModel(id){
 
 /* ================= UI ================= */
 let state='menu';
-window.__BR=()=>({get L(){return L;},get state(){return state;},get save(){return save;},store,startLevel,openMenu,openCards,openHangar,openShop,openRoad,update,sendTroops,endLevel,checkEnd,CARD,giveCards,reveal});
-const screens=['menu','shop','hangar','cardsS','road','settings','pauseS','endS','popup','reveal'];
+window.__BR=()=>({get L(){return L;},get state(){return state;},get save(){return save;},store,startLevel,openMenu,openCards,openHangar,openShop,openRoad,openMap,arenaOf,claimable,update,sendTroops,endLevel,checkEnd,CARD,giveCards,reveal});
+const screens=['menu','shop','hangar','cardsS','road','settings','pauseS','endS','popup','reveal','mapS'];
 function show(id){screens.forEach(s=>$(s).classList.toggle('hidden',s!==id));}
 let toastTO=0;
 function toast(t,ms){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastTO);toastTO=setTimeout(()=>el.classList.remove('on'),ms||2600);}
@@ -876,11 +907,12 @@ function refresh(){
 function modeText(m){return{'1x1':'Ты против Красных','2x1':'Ты + Зелёные против сильных Красных','2x2':'Ты + Зелёные против Красных и Жёлтых','1x1x1':'Каждый сам за себя','boss':'Победи босса и захвати Цитадель!'}[m];}
 function openMenu(){
  state='menu';CAM.top=250;CAM.bot=310;buildLevel(save.level);show('menu');$('hud').classList.add('hidden');$('labels').style.display='';
- $('bPlay').textContent=modeOf(save.level)==='boss'?'👑 БОСС '+save.level:'УРОВЕНЬ '+save.level;
+ $('bPlay').textContent=modeOf(save.level)==='boss'?'👑 БОСС '+save.level:'УРОВЕНЬ '+save.level;$('bPlay').title=arenaOf(save.level).n;
  refresh();
 }
 function startLevel(n){
  audioInit();
+ {const ai=arenaIdx(n);if(n<=101&&ai+1>save.arenaSeen){save.arenaSeen=ai+1;store();const a=ARENAS[ai];if(L&&L.n!==n)buildLevel(n);document.body.style.background=a.bg;popup(a.ico+' Новая арена!','<b>'+a.n+'</b><br>Уровни '+a.from+'–'+a.to+'<br><span style="font-size:16px">'+a.rt+'</span>',()=>startLevel(n));SFX.reveal();return;}}
  CAM.top=95;CAM.bot=30;
  if(!L||L.n!==n||L.time>0||L.sent)buildLevel(n);else fitCamera();
  show(null);$('hud').classList.remove('hidden');$('labels').style.display='';refresh();
@@ -901,12 +933,13 @@ function endLevel(win){
   if(win){
    const par=50+L.b.length*8;const st=L.time<par?3:L.time<par*1.8?2:1;
    const base=Math.round((15+n*3)*(L.boss?3:1)*(0.7+0.15*st)*(1+0.08*save.up.coin)),gems=L.boss?10:0;
-   const first=n>=save.level;
-   save.coins+=base;save.gems+=gems;if(first){save.troph++;}save.xp+=Math.round((L.boss?50:25)*(1+0.1*save.up.xp));save.level=Math.max(save.level,n+1);store();refresh();
+   const first=n>=save.level;const prevSt=save.stars[n]||0,tg=Math.max(0,st-prevSt);if(tg)save.stars[n]=st;
+   save.coins+=base;save.gems+=gems;save.troph+=tg;const fin=n===101&&!save.done101;if(fin){save.done101=1;save.coins+=1000;save.gems+=100;}save.xp+=Math.round((L.boss?50:25)*(1+0.1*save.up.xp));save.level=Math.max(save.level,n+1);store();refresh();
    $('eTitle').textContent=L.boss?'БОСС ПОВЕРЖЕН!':'ПОБЕДА!';
    $('eStars').style.display='';[...$('eStars').children].forEach((s,i)=>{s.classList.remove('on');if(i<st)setTimeout(()=>{s.classList.add('on');SFX.coin();},300+i*280);});
-   $('eRw').innerHTML='<div class="rwd">🪙 +<span id="eC">'+base+'</span></div>'+(first?'<div class="rwd">🏆 +1</div>':'')+(gems?'<div class="rwd">💎 +'+gems+'</div>':'');
-   $('eSub').textContent='Время: '+Math.round(L.time)+' сек';
+   $('eRw').innerHTML='<div class="rwd">🪙 +<span id="eC">'+base+'</span></div>'+(tg?'<div class="rwd">🏆 +'+tg+'</div>':'')+(gems?'<div class="rwd">💎 +'+gems+'</div>':'');
+   $('eSub').textContent='Время: '+Math.round(L.time)+' сек'+(st<3?' • быстрее = больше ★ и 🏆':'');
+   if(fin)setTimeout(()=>popup('🏆 КАМПАНИЯ ПРОЙДЕНА!','Ты победил Верховного Адмирала и прошёл все 6 арен!<br>🪙 +1000 &nbsp; 💎 +100<br><span style="font-size:15px">Дальше — бесконечные Испытания: арены по кругу, враги сильнее.</span>',()=>show('endS')),900);
    SFX.win();vib([30,50,30]);
    mk('▶ x2 монет <span class="tag">реклама</span>','v',b=>{showRewarded('x2',()=>{save.coins+=base;store();refresh();$('eC').textContent=base*2;SFX.coin();b.disabled=true;b.textContent='✓ Получено';});});
    mk('Дальше ➜','g',()=>{Ads.interstitial('next').then(()=>afterWin());});
@@ -947,17 +980,18 @@ function showRewarded(pl,cb){if(typeof pl==='function'){cb=pl;pl='x2';}
 function popup(title,html,cb){$('popT').textContent=title;$('popB').innerHTML=html;show('popup');$('popOk').onclick=()=>{SFX.click();cb?cb():show('menu');};}
 function giveCards(n){const ids=Object.keys(CARD).filter(id=>save.cards[id]&&unlocked(id));const W=ids.map(id=>RAR[CARD[id].r].w),tw=W.reduce((a,b)=>a+b,0);const pickW=()=>{let x=Math.random()*tw;for(let i=0;i<ids.length;i++){if((x-=W[i])<0)return ids[i];}return ids[0];};const got={};for(let i=0;i<n;i++){const id=pickW();got[id]=(got[id]||0)+1;save.cards[id].c+=1;}store();return Object.keys(got).map(id=>CARD[id].ico+' '+CARD[id].name+' +'+got[id]).join('<br>');}
 /* trophy road */
-function tierReward(k){const c=[['coins',100+k*25],['cards',3+Math.floor(k/2)],['gems',5+k],['coins',200+k*30],['cards',6+k],['gems',10+k*2]];const r=c[(k-1)%c.length];return{t:r[0],v:r[1]};}
-const RICO={coins:'🪙',cards:'🃏',gems:'💎'};
-function claimable(){return Math.max(0,Math.floor(save.troph/2)-save.claimed);}
-function claimTier(k){const r=tierReward(k);let html='';if(r.t==='coins'){save.coins+=r.v;html='🪙 +'+r.v;}else if(r.t==='gems'){save.gems+=r.v;html='💎 +'+r.v;}else html=giveCards(r.v);save.claimed=k;store();refresh();SFX.coin();popup('Награда '+k,html,()=>openRoad());}
+const ROADMAX=150;
+function tierReward(k){if(k%25===0)return{t:'mega',v:500+k*20};if(k%10===0)return{t:'chest',v:300+k*10};const c=[['coins',100+k*25],['cards',3+Math.floor(k/2)],['gems',5+k],['coins',200+k*30],['cards',6+k],['gems',10+k*2]];const r=c[(k-1)%c.length];return{t:r[0],v:r[1]};}
+const RICO={coins:'🪙',cards:'🃏',gems:'💎',chest:'🎁',mega:'👑'};
+function claimable(){return Math.max(0,Math.min(ROADMAX,Math.floor(save.troph/2))-save.claimed);}
+function claimTier(k){const r=tierReward(k);let html='';if(r.t==='coins'){save.coins+=r.v;html='🪙 +'+r.v;}else if(r.t==='gems'){save.gems+=r.v;html='💎 +'+r.v;}else if(r.t==='chest'||r.t==='mega'){const m=r.t==='mega'?2:1;save.coins+=r.v;save.gems+=15*m;html='🪙 +'+r.v+' &nbsp; 💎 +'+15*m+'<br>'+giveCards((8+Math.floor(k/10))*m);}else html=giveCards(r.v);save.claimed=k;store();refresh();SFX.coin();popup('Награда '+k,html,()=>openRoad());}
 function openRoad(){
  refresh();show('road');const reached=Math.floor(save.troph/2);
- $('roadTop').innerHTML='🏆 '+save.troph+' &nbsp;·&nbsp; ступень '+(save.claimed+1);
+ $('roadTop').innerHTML='🏆 '+save.troph+' &nbsp;·&nbsp; ступень '+Math.min(ROADMAX,save.claimed+1)+' из '+ROADMAX+'<div style="font-size:12px;font-family:Trebuchet MS,sans-serif">🏆 = новые ★ за уровни. 🎁 каждые 10 ступеней, 👑 каждые 25</div>';
  const list=$('roadList');list.innerHTML='';
- for(let k=Math.max(reached+6,10);k>=1;k--){const r=tierReward(k);const got=k<=save.claimed,can=!got&&k<=reached&&k===save.claimed+1;
+ for(let k=Math.min(ROADMAX,Math.max(reached+6,10));k>=1;k--){const r=tierReward(k);const got=k<=save.claimed,can=!got&&k<=reached&&k===save.claimed+1;
   const d=document.createElement('div');d.className='tier'+(got?' got':'');
-  d.innerHTML='<div class="node o">'+k+'</div><div class="rw o'+(r.t==='gems'?' gold':'')+'">'+RICO[r.t]+'<span>'+r.v+'</span>'+(got?'<div class="ok">✅</div>':'')+'</div>';
+  d.innerHTML='<div class="node o">'+k+'</div><div class="rw o'+(r.t!=='coins'&&r.t!=='cards'?' gold':'')+'">'+RICO[r.t]+'<span>'+r.v+'</span>'+(got?'<div class="ok">✅</div>':'')+'</div>';
   const b=document.createElement('button');b.className='btn o '+(can?'g':'s');b.textContent=got?'Получено':can?'Забрать':'🏆 '+k*2;b.disabled=!can;b.onclick=()=>claimTier(k);d.appendChild(b);list.appendChild(d);}
  setTimeout(()=>{list.scrollTop=list.scrollHeight;},0);
 }
@@ -1016,7 +1050,19 @@ $('bSetBack').onclick=()=>{SFX.click();show(setBack);};
 $('bPlay').onclick=()=>{SFX.click();startLevel(save.level);};
 $('bRoad').onclick=()=>{SFX.click();openRoad();};
 $('sTour').onclick=()=>toast('🏆 Турнир откроется с 20 уровня');
-$('sCamp').onclick=()=>toast('🗺️ Кампания откроется с 30 уровня');
+let mapA=0;
+function openMap(ai){if(ai===undefined)ai=Math.min(5,arenaIdx(Math.min(save.level,101)));mapA=Math.max(0,Math.min(5,ai));const a=ARENAS[mapA];show('mapS');$('mapS').style.background=a.bg;
+ const tot=Object.keys(save.stars).filter(k=>k>=a.from&&k<=a.to).reduce((s,k)=>s+save.stars[k],0);
+ $('mName').textContent=a.ico+' '+a.n;$('mRule').innerHTML=a.rt+'<br>★ '+tot+' / '+(a.to-a.from+1)*3;
+ $('mPrev').disabled=mapA===0;$('mNext').disabled=mapA===5;
+ const g=$('mGrid');g.innerHTML='';
+ for(let n=a.from;n<=a.to;n++){const b=document.createElement('button');const open=n<=save.level,st=save.stars[n]||0,boss=n%10===0||n===101;
+  b.className='btn o '+(n===save.level?'g':open?'y':'s');b.disabled=!open;b.style.cssText='padding:6px 0;min-width:0;font-size:15px;line-height:1.1';
+  b.innerHTML=(boss?'👑':'')+n+'<br><span style="font-size:11px;letter-spacing:-1px">'+(open?'★'.repeat(st)+'☆'.repeat(3-st):'🔒')+'</span>';
+  b.onclick=()=>{SFX.click();startLevel(n);};g.appendChild(b);}
+}
+$('mPrev').onclick=()=>{SFX.click();openMap(mapA-1);};$('mNext').onclick=()=>{SFX.click();openMap(mapA+1);};
+$('sCamp').onclick=()=>{SFX.click();audioInit();openMap();};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{SFX.click();openMenu();});
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{SFX.click();audioInit();const t=b.dataset.t;if(t==='shop')openShop();else if(t==='hangar')openHangar();else if(t==='cards')openCards();else if(t==='clan')toast('🛡️ Кланы откроются с 15 уровня');else startLevel(save.level);});
 const GFXN={auto:'Авто',low:'Низкая',med:'Средняя',high:'Высокая'};
